@@ -2,7 +2,7 @@
  * Subscription.js - 订阅功能
  * 
  * 支持两种部署模式：
- * 1. GitHub 静态部署 - 使用 GitHub Actions 保存到 data/subscriptions.json
+ * 1. GitHub 静态部署 - 使用 GitHub Issue 表单提交（无需认证）
  * 2. 本地服务器部署 - 使用 Python API 保存到本地文件
  * 
  * 配置说明：
@@ -126,8 +126,8 @@ class SubscriptionManager {
         
         try {
             if (this.DEPLOY_MODE === 'github') {
-                // GitHub 部署模式：使用 repository_dispatch 触发 Actions
-                await this.submitViaGitHubActions(email, chainName);
+                // GitHub 部署模式：使用 GitHub Issue 表单（无需认证）
+                await this.submitViaGitHubIssue(email, chainName);
             } else if (this.DEPLOY_MODE === 'local') {
                 // 本地部署模式：使用 Python API
                 await this.submitViaLocalAPI(email, chainName);
@@ -135,9 +135,9 @@ class SubscriptionManager {
                 throw new Error('未知的部署模式：' + this.DEPLOY_MODE);
             }
             
-            this.showMessage('✅ 订阅成功！数据更新时将通知您', 'success');
+            this.showMessage('✅ 订阅成功！请在新打开的页面中提交表单', 'success');
             if (emailInput) emailInput.value = '';
-            setTimeout(() => this.closeModal(), 2000);
+            setTimeout(() => this.closeModal(), 3000);
         } catch (error) {
             console.error('订阅错误:', error);
             this.showMessage(`❌ 订阅失败：${error.message}`, 'error');
@@ -145,38 +145,46 @@ class SubscriptionManager {
     }
 
     /**
-     * GitHub 模式：通过 repository_dispatch 触发 Actions
-     * 优点：无需后端服务器，纯静态部署
-     * 缺点：需要启用 Workflow 权限，有 1-2 分钟延迟
+     * GitHub 模式：通过 GitHub Issue 表单提交
+     * 优点：无需认证，GitHub 原生功能
+     * 缺点：需要在新页面提交表单
+     * 
+     * 工作流程：
+     * 1. 用户填写模态框表单
+     * 2. 打开 GitHub Issue 表单页面（预填充数据）
+     * 3. 用户点击提交
+     * 4. GitHub Actions 自动处理并保存到 subscriptions.json
+     * 5. Issue 自动关闭并显示结果
      */
-    async submitViaGitHubActions(email, chain) {
-        const webhookUrl = `https://api.github.com/repos/${this.GITHUB_OWNER}/${this.GITHUB_REPO}/dispatches`;
+    async submitViaGitHubIssue(email, chain) {
+        // 构建 Issue 表单 URL（使用 GitHub 表单功能）
+        const issueUrl = `https://github.com/${this.GITHUB_OWNER}/${this.GITHUB_REPO}/issues/new?template=subscription.md`;
         
-        console.log('发送订阅到 GitHub Actions:', webhookUrl);
-        
-        const response = await fetch(webhookUrl, {
-            method: 'POST',
-            headers: {
-                'Accept': 'application/vnd.github.v3+json',
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                event_type: 'new-subscription',
-                client_payload: {
-                    email: email,
-                    chain: chain,
-                    timestamp: new Date().toISOString()
-                }
-            })
+        // 预填充参数
+        const params = new URLSearchParams({
+            'email': email,
+            'chain': this.mapChainToOption(chain)
         });
         
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.message || '网络请求失败');
-        }
+        const fullUrl = `${issueUrl}&${params.toString()}`;
         
-        console.log('GitHub 订阅提交成功');
-        return response;
+        // 在新窗口打开 Issue 表单
+        window.open(fullUrl, '_blank');
+        
+        console.log('已打开 GitHub Issue 表单页面');
+    }
+
+    /**
+     * 映射链 ID 到 Issue 表单选项
+     */
+    mapChainToOption(chainId) {
+        const chainMap = {
+            'bitcoin': 'Bitcoin (BTC)',
+            'ethereum': 'Ethereum (ETH)',
+            'litecoin': 'Litecoin (LTC)',
+            'dogecoin': 'Dogecoin (DOGE)'
+        };
+        return chainMap[chainId] || 'Bitcoin (BTC)';
     }
 
     /**

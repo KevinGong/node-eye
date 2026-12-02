@@ -1,6 +1,6 @@
 # Node Eye - GitHub 部署指南
 
-> 纯静态部署 · 订阅功能保存到 data/subscriptions.json  
+> 纯静态部署 · 订阅功能通过 Issue 表单保存到 data/subscriptions.json  
 > 版本：1.1.0  
 > 更新日期：2026-12-02
 
@@ -13,15 +13,21 @@
 - GitHub 账号
 - Git 命令行工具（可选）
 
-### 文件说明
+### 订阅功能说明
 
-订阅功能相关文件：
+订阅功能使用 **GitHub Issue 表单** 实现，无需认证：
 
-| 文件 | 用途 |
-|------|------|
-| `js/subscription.js` | 订阅前端逻辑（调用 GitHub API） |
-| `.github/workflows/save-subscription.yml` | GitHub Actions（保存订阅到文件） |
-| `data/subscriptions.json` | 订阅数据存储（自动创建） |
+1. 用户在前端填写邮箱和区块链
+2. 自动打开 GitHub Issue 表单页面（预填充数据）
+3. 用户点击提交 Issue
+4. GitHub Actions 自动处理并保存到 `data/subscriptions.json`
+5. Issue 自动关闭并显示订阅结果
+
+**优点：**
+- ✅ 无需认证，任何用户都可以提交
+- ✅ 数据直接保存到仓库文件
+- ✅ 有提交记录和审核流程
+- ✅ 完全免费
 
 ---
 
@@ -40,7 +46,14 @@ this.GITHUB_OWNER = 'KevinGong';
 this.GITHUB_REPO = 'node-eye';
 ```
 
-### 步骤 2: 推送代码到 GitHub
+### 步骤 2: 启用 GitHub Issues
+
+1. 进入仓库 **Settings**
+2. 找到 **Features** 部分
+3. 勾选 **Issues**
+4. 点击 **Save**
+
+### 步骤 3: 推送代码到 GitHub
 
 ```bash
 # 进入项目目录
@@ -63,7 +76,7 @@ git branch -M main
 git push -u origin main
 ```
 
-### 步骤 3: 启用 GitHub Pages
+### 步骤 4: 启用 GitHub Pages
 
 1. 进入仓库 **Settings** → **Pages**
 2. **Build and deployment** 部分：
@@ -78,7 +91,7 @@ git push -u origin main
 https://KevinGong.github.io/node-eye/
 ```
 
-### 步骤 4: 启用 Workflow 权限（重要！）
+### 步骤 5: 启用 Workflow 权限（重要！）
 
 ⚠️ **此步骤必须完成，否则订阅功能无法工作！**
 
@@ -88,7 +101,7 @@ https://KevinGong.github.io/node-eye/
 4. 勾选 **Allow GitHub Actions to create and approve pull requests**
 5. 点击 **Save**
 
-### 步骤 5: 启用 Actions
+### 步骤 6: 启用 Actions
 
 1. 进入仓库 **Actions** 标签页
 2. 如果看到提示 "I understand my workflows, go ahead and enable them"
@@ -104,16 +117,19 @@ https://KevinGong.github.io/node-eye/
 
 ### 2. 测试订阅功能
 
-1. 点击右上角 **📧 订阅** 按钮
-2. 输入测试邮箱（如：test@example.com）
-3. 选择区块链（如：Bitcoin）
-4. 点击 **订阅** 按钮
-5. 看到 "✅ 订阅成功！" 提示
+1. 访问 `https://KevinGong.github.io/node-eye/`
+2. 点击右上角 **📧 订阅** 按钮
+3. 输入测试邮箱（如：test@example.com）
+4. 选择区块链（如：Bitcoin）
+5. 点击 **订阅** 按钮
+6. 会弹出一个新窗口，打开 GitHub Issue 表单页面
+7. 确认信息后点击 **Submit new issue**
+8. Issue 提交成功后会自动关闭，并显示订阅结果评论
 
 ### 3. 检查 Actions 运行
 
 1. 进入仓库 **Actions** 标签页
-2. 查看 "Save Subscription" Workflow 是否运行
+2. 查看 "Process Subscription Issue" Workflow 是否运行
 3. 点击最近的运行记录，查看日志
 
 ### 4. 检查订阅文件
@@ -138,23 +154,36 @@ https://KevinGong.github.io/node-eye/
 
 ## 🔧 故障排除
 
-### 问题 1: Workflow 没有触发
+### 问题 1: 点击订阅后没有打开新窗口
 
-**症状：** 提交订阅后，Actions 页面没有新的运行记录
+**可能原因：** 浏览器阻止了弹出窗口
 
 **解决方法：**
+1. 检查浏览器地址栏是否有弹出窗口被阻止的提示
+2. 允许该网站的弹出窗口
+3. 或者检查浏览器设置，添加例外
 
-1. 确认 `.github/workflows/save-subscription.yml` 文件存在且已推送
+### 问题 2: Issue 表单页面显示 404
+
+**可能原因：**
+1. Issues 功能未启用
+2. Issue 模板文件不存在
+
+**解决方法：**
+1. 确认步骤 2 已启用 Issues
+2. 确认 `.github/ISSUE_TEMPLATE/subscription.md` 文件已推送
+3. 检查文件路径是否正确
+
+### 问题 3: Workflow 没有触发
+
+**症状：** 提交 Issue 后，Actions 页面没有新的运行记录
+
+**解决方法：**
+1. 确认 `.github/workflows/process-subscription-issue.yml` 文件存在且已推送
 2. 进入 **Actions** 标签页，确认 Workflow 已启用
-3. 检查 `js/subscription.js` 中的配置：
-   ```javascript
-   this.DEPLOY_MODE = 'github';
-   this.GITHUB_OWNER = '你的用户名';
-   this.GITHUB_REPO = '你的仓库名';
-   ```
-4. 打开浏览器控制台（F12），查看是否有错误信息
+3. 检查 Issue 标题是否包含 "📧 订阅" 或 "订阅"（Workflow 的条件）
 
-### 问题 2: Workflow 运行失败
+### 问题 4: Workflow 运行失败
 
 **症状：** Actions 显示红色 ❌
 
@@ -162,7 +191,7 @@ https://KevinGong.github.io/node-eye/
 
 1. 点击失败的运行记录
 2. 查看日志中的错误信息
-3. 确认步骤 4 的 Workflow 权限已启用（Read and write permissions）
+3. 确认步骤 5 的 Workflow 权限已启用（Read and write permissions）
 4. 确认 `data/` 目录存在
 
 **常见错误：**
@@ -173,7 +202,7 @@ https://KevinGong.github.io/node-eye/
 | `fatal: could not read Username` | 检查 GITHUB_TOKEN 配置 |
 | `Permission denied` | 启用 Read and write permissions |
 
-### 问题 3: 订阅文件没有更新
+### 问题 5: 订阅文件没有更新
 
 **症状：** Workflow 运行成功，但 `data/subscriptions.json` 没有变化
 
@@ -183,7 +212,7 @@ https://KevinGong.github.io/node-eye/
 2. 确认 `data/` 目录在仓库根目录
 3. 检查 Commit 历史，查看是否有新的提交
 
-### 问题 4: GitHub Pages 显示旧版本
+### 问题 6: GitHub Pages 显示旧版本
 
 **解决方法：**
 
@@ -231,27 +260,23 @@ curl -H "Authorization: token YOUR_TOKEN" \
 ### 当前实现
 
 - ✅ 无需暴露 Personal Access Token
-- ✅ 使用 `repository_dispatch` 事件触发
+- ✅ 使用 GitHub Issue 表单（原生功能）
 - ✅ 订阅数据公开存储在仓库中
+- ✅ 有 Issue 记录和审核流程
 
 ### 注意事项
 
 1. **订阅数据公开**：`data/subscriptions.json` 是公开的，任何人都可以查看
 2. **邮箱隐私**：如果介意邮箱公开，建议添加邮箱加密或哈希处理
-3. **滥用防护**：理论上任何人都可以触发 Workflow（但只能提交订阅数据）
+3. **Issue 滥用防护**：可以启用 Issue 审核或限制提交频率
 
 ### 可选增强
 
-如需更高安全性，可以在 Workflow 中添加验证：
+如需更高安全性：
 
-```yaml
-- name: Validate payload
-  run: |
-    if [ -z "${{ github.event.client_payload.email }}" ]; then
-      echo "Invalid payload"
-      exit 1
-    fi
-```
+1. 启用 Issue 审核（Settings → Issues → Allow only contributors to create issues）
+2. 添加邮箱哈希处理（在 Workflow 中处理）
+3. 设置 rate limiting（使用 GitHub API）
 
 ---
 

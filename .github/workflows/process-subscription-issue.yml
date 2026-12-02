@@ -1,0 +1,154 @@
+name: Process Subscription Issue
+
+on:
+  issues:
+    types: [opened]
+
+jobs:
+  process-subscription:
+    # 只处理订阅相关的 Issue
+    if: contains(github.event.issue.title, '📧 订阅') || contains(github.event.issue.title, '订阅')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 1
+
+      - name: Parse subscription from issue
+        id: parse
+        run: |
+          # 从 Issue 内容中提取邮箱和区块链
+          BODY="${{ github.event.issue.body }}"
+          TITLE="${{ github.event.issue.title }}"
+          
+          # 提取邮箱（简单正则）
+          EMAIL=$(echo "$BODY" | grep -oP '\*\*邮箱\*\*: \K[^\s]+' || echo "")
+          
+          # 提取区块链
+          CHAIN=$(echo "$BODY" | grep -oP '\*\*区块链\*\*: \K[^\s]+' || echo "bitcoin")
+          
+          # 如果没找到，尝试从标题提取
+          if [ -z "$EMAIL" ]; then
+            EMAIL=$(echo "$TITLE" | grep -oP '订阅：\K[^\s]+' || echo "")
+          fi
+          
+          echo "email=$EMAIL" >> $GITHUB_OUTPUT
+          echo "chain=$CHAIN" >> $GITHUB_OUTPUT
+          echo "issue_number=${{ github.event.issue.number }}" >> $GITHUB_OUTPUT
+          
+          echo "解析结果：邮箱=$EMAIL, 区块链=$CHAIN, Issue #${{ github.event.issue.number }}"
+
+      - name: Save subscription to file
+        if: steps.parse.outputs.email != ''
+        env:
+          SUB_EMAIL: ${{ steps.parse.outputs.email }}
+          SUB_CHAIN: ${{ steps.parse.outputs.chain }}
+          SUB_TIMESTAMP: ${{ github.event.issue.created_at }}
+        run: |
+          # 创建 data 目录（如果不存在）
+          mkdir -p data
+          
+          # 读取现有订阅或创建新文件
+          if [ -f "data/subscriptions.json" ]; then
+            echo "找到现有订阅文件"
+          else
+            echo "创建新订阅文件"
+            echo '{"subscriptions":[]}' > data/subscriptions.json
+          fi
+          
+          # 使用 Python 添加新订阅
+          python3 << 'PYTHON_EOF'
+          import json
+          import os
+          
+          # 读取现有数据
+          subscriptions_file = 'data/subscriptions.json'
+          try:
+              with open(subscriptions_file, 'r', encoding='utf-8') as f:
+                  data = json.load(f)
+          except:
+              data = {'subscriptions': []}
+          
+          # 获取新订阅信息
+          email = os.getenv('SUB_EMAIL')
+          chain = os.getenv('SUB_CHAIN')
+          timestamp = os.getenv('SUB_TIMESTAMP')
+          
+          # 检查是否已存在（去重）
+          exists = False
+          for sub in data['subscriptions']:
+              if sub.get('email') == email:
+                  sub['chain'] = chain
+                  sub['updated_at'] = timestamp
+                  exists = True
+                  print(f"更新现有订阅：{email}")
+                  break
+          
+          if not exists:
+              # 添加新订阅
+              data['subscriptions'].append({
+                  'email': email,
+                  'chain': chain,
+                  'subscribed_at': timestamp
+              })
+              print(f"添加新订阅：{email} ({chain})")
+          
+          # 写入文件
+          with open(subscriptions_file, 'w', encoding='utf-8') as f:
+              json.dump(data, f, indent=2, ensure_ascii=False)
+          
+          print(f"订阅已保存到 {subscriptions_file}")
+          PYTHON_EOF
+
+      - name: Commit and push changes
+        if: steps.parse.outputs.email != ''
+        run: |
+          git config user.name "GitHub Actions Bot"
+          git config user.email "actions@github.com"
+          git add data/subscriptions.json
+          git diff --staged --quiet || git commit -m "📧 Add subscription from Issue #${{ steps.parse.outputs.issue_number }}"
+          git push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Comment on issue
+        if: always()
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            const issueNumber = context.payload.issue.number;
+            const email = '${{ steps.parse.outputs.email }}';
+            
+            let comment = '';
+            if (email) {
+              comment = `✅ **订阅成功！**\n\n邮箱：**${email}** 已添加到订阅列表。\n\n数据将保存在 \`data/subscriptions.json\` 文件中。`;
+            } else {
+              comment = `❌ **订阅失败！**\n\n未能从 Issue 内容中提取邮箱地址。请确保按格式填写：\n\n- **邮箱**: your@email.com\n- **区块链**: bitcoin`;
+            }
+            
+            github.rest.issues.createComment({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issueNumber,
+              body: comment
+            });
+
+      - name: Close issue
+        if: steps.parse.outputs.email != ''
+        uses: actions/github-script@v7
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          script: |
+            github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.payload.issue.number,
+              state: 'closed'
+            });

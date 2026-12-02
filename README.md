@@ -219,19 +219,6 @@ node-eye-release/
 
 在 `config.json` 中修改 `defaultLanguage` 或 `defaultTheme` 值。
 
-## ✅ 验收标准
-
-- [x] 分页功能正常翻页
-- [x] 订阅信息写入文件成功
-- [x] 中英文切换无乱码
-- [x] 支持 GitHub 部署
-- [x] 支持本地部署
-- [x] 提供配置文件样例
-- [x] 提供数据文件样例
-- [x] 交付完整源代码
-- [x] 支持主流浏览器（Chrome、Edge）
-- [x] 提供两种配色风格
-
 ## 🛠️ 技术栈
 
 - **前端**: 原生 HTML5、CSS3、JavaScript (ES6+)

@@ -1,0 +1,95 @@
+name: Save Subscription
+
+on:
+  repository_dispatch:
+    types: [new-subscription]
+
+jobs:
+  save-subscription:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 1
+
+      - name: Save subscription to file
+        env:
+          SUB_EMAIL: ${{ github.event.client_payload.email }}
+          SUB_CHAIN: ${{ github.event.client_payload.chain }}
+          SUB_TIMESTAMP: ${{ github.event.client_payload.timestamp }}
+        run: |
+          # 创建 data 目录（如果不存在）
+          mkdir -p data
+          
+          # 读取现有订阅或创建新文件
+          if [ -f "data/subscriptions.json" ]; then
+            echo "找到现有订阅文件"
+            cat data/subscriptions.json
+          else
+            echo "创建新订阅文件"
+            echo '{"subscriptions":[]}' > data/subscriptions.json
+          fi
+          
+          # 使用 Python 添加新订阅
+          python3 << 'PYTHON_EOF'
+          import json
+          import os
+          from datetime import datetime
+          
+          # 读取现有数据
+          subscriptions_file = 'data/subscriptions.json'
+          try:
+              with open(subscriptions_file, 'r', encoding='utf-8') as f:
+                  data = json.load(f)
+          except:
+              data = {'subscriptions': []}
+          
+          # 获取新订阅信息
+          email = os.getenv('SUB_EMAIL')
+          chain = os.getenv('SUB_CHAIN')
+          timestamp = os.getenv('SUB_TIMESTAMP', datetime.utcnow().isoformat() + 'Z')
+          
+          # 检查是否已存在（去重）
+          exists = False
+          for sub in data['subscriptions']:
+              if sub.get('email') == email:
+                  sub['chain'] = chain
+                  sub['updated_at'] = timestamp
+                  exists = True
+                  print(f"更新现有订阅：{email}")
+                  break
+          
+          if not exists:
+              # 添加新订阅
+              data['subscriptions'].append({
+                  'email': email,
+                  'chain': chain,
+                  'subscribed_at': timestamp
+              })
+              print(f"添加新订阅：{email} ({chain})")
+          
+          # 写入文件
+          with open(subscriptions_file, 'w', encoding='utf-8') as f:
+              json.dump(data, f, indent=2, ensure_ascii=False)
+          
+          print(f"订阅已保存到 {subscriptions_file}")
+          PYTHON_EOF
+          
+          # 显示更新后的文件
+          echo "更新后的订阅文件:"
+          cat data/subscriptions.json
+
+      - name: Commit and push changes
+        run: |
+          git config user.name "GitHub Actions Bot"
+          git config user.email "actions@github.com"
+          git add data/subscriptions.json
+          git diff --staged --quiet || git commit -m "📧 Add subscription: ${{ github.event.client_payload.email }} for ${{ github.event.client_payload.chain }}"
+          git push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

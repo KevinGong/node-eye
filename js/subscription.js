@@ -25,7 +25,7 @@ class SubscriptionManager {
         // Cloudflare Worker URL（GitHub 部署时使用）
         // 部署 Worker 后替换为你的地址
         // 格式：https://xxx.xxx.workers.dev
-        this.WORKER_URL = 'https://YOUR_WORKER_URL.workers.dev';
+        this.WORKER_URL = 'https://node-eye-subscription.linyigongguopeng.workers.dev/';
         
         // 本地服务器 API（本地部署时使用）
         this.LOCAL_API_URL = '/api/subscribe';

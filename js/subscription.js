@@ -1,4 +1,5 @@
-/**  
+/**
+ *
  * Subscription.js - 订阅功能  
  * 通过 Cloudflare Worker 提交订阅  
  */  

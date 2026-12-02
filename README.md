@@ -1,6 +1,6 @@
 # Node Eye - 区块链节点监控平台
 
-> 多区块链节点监控评估系统 · 纯静态部署 · 订阅功能
+> 多区块链节点监控评估系统 · 支持两种部署方式
 
 [![License](https://img.shields.io/badge/License-MIT-green)](LICENSE)
 
@@ -15,46 +15,36 @@
 - ✅ **分页展示** - 可配置每页数量
 - ✅ **国际化** - 中文/英文切换
 - ✅ **主题切换** - 浅色/深色主题
-- ✅ **邮箱订阅** - 支持 GitHub 静态部署和本地部署
+- ✅ **邮箱订阅** - 支持 Cloudflare（GitHub 部署）和本地部署
 
 ---
 
 ## 🚀 快速部署
 
-### 方案一：GitHub 静态部署（推荐）
+### 方案一：GitHub 部署（推荐）
 
 ```bash
-# 1. 修改 js/subscription.js: DEPLOY_MODE = 'github'
-
-# 2. 推送代码到 GitHub
-git init
-git add .
-git commit -m "Deploy Node Eye"
-git remote add origin https://github.com/YOUR_USERNAME/node-eye.git
-git push -u origin main
-
-# 3. 启用 GitHub Pages: Settings → Pages → Branch: main
-
-# 4. 启用 Workflow 权限：Settings → Actions → Read and write permissions
+# 1. 部署 Cloudflare Worker（详见 docs/部署指南.md）
+# 2. 修改 js/subscription.js: WORKER_URL = '你的 Worker 地址'
+# 3. 推送代码到 GitHub
+git init && git add . && git commit -m "Deploy" && git push -u origin main
+# 4. 启用 GitHub Pages: Settings → Pages → Branch: main
+# 5. 启用 Workflow 权限：Settings → Actions → Read and write permissions
 ```
 
 访问：`https://YOUR_USERNAME.github.io/node-eye/`
 
-**详细文档：** [docs/GitHub 部署指南.md](docs/GitHub 部署指南.md)
-
-### 方案二：本地服务器部署
+### 方案二：本地部署
 
 ```bash
 # 1. 修改 js/subscription.js: DEPLOY_MODE = 'local'
-
 # 2. 启动服务器
 python3 server.py --port 8000
-
 # 3. 访问
 http://localhost:8000
 ```
 
-**详细文档：** [docs/本地部署文档.md](docs/本地部署文档.md)
+**详细文档：** [docs/部署指南.md](docs/部署指南.md)
 
 ---
 
@@ -63,16 +53,16 @@ http://localhost:8000
 ```
 node-eye/
 ├── .github/workflows/
-│   └── save-subscription.yml    # GitHub Actions（GitHub 部署）
-├── css/
-│   └── style.css                # 样式表
+│   └── save-subscription.yml    # GitHub Actions
+├── cloudflare-worker/
+│   └── worker.js                # Cloudflare Worker 代码
+├── css/style.css                # 样式表
 ├── data/
 │   ├── bitcoin.json             # 节点数据
 │   ├── chains.json              # 区块链配置
 │   └── subscriptions.json       # 订阅数据
 ├── docs/
-│   ├── GitHub 部署指南.md        # GitHub 部署详细文档
-│   └── 本地部署文档.md           # 本地部署详细文档
+│   └── 部署指南.md               # 部署详细文档
 ├── js/
 │   ├── app.js                   # 应用主逻辑
 │   ├── chains.js                # 区块链配置
@@ -84,6 +74,7 @@ node-eye/
 │   └── zh.json                  # 中文语言包
 ├── config.json                  # 应用配置
 ├── index.html                   # 主页面
+├── README.md                    # 本文件
 └── server.py                    # Python 服务器（本地部署）
 ```
 
@@ -91,12 +82,12 @@ node-eye/
 
 ## 📧 订阅功能
 
-### 两种模式对比
+### 两种模式
 
-| 模式 | 适用场景 | 保存方式 | 实时性 |
-|------|---------|---------|--------|
-| **GitHub** | 公开网站 | GitHub Actions 自动 Commit | 延迟 1-2 分钟 |
-| **本地** | 本地开发/内网 | Python API 直接写入 | 实时 |
+| 模式 | 适用场景 | Token 存储 | 用户登录 |
+|------|---------|----------|---------|
+| **Cloudflare** | GitHub 部署 | Cloudflare 服务器 | ❌ 无需 |
+| **本地** | 本地开发 | 无 | ❌ 无需 |
 
 ### 配置方法
 
@@ -104,29 +95,12 @@ node-eye/
 
 ```javascript
 // GitHub 部署
-this.DEPLOY_MODE = 'github';
-this.GITHUB_OWNER = 'KevinGong';
-this.GITHUB_REPO = 'node-eye';
+this.DEPLOY_MODE = 'cloudflare';
+this.WORKER_URL = 'https://xxx.xxx.workers.dev';
 
 // 本地部署
 this.DEPLOY_MODE = 'local';
 this.LOCAL_API_URL = '/api/subscribe';
-```
-
-### 订阅数据格式
-
-`data/subscriptions.json`：
-
-```json
-{
-  "subscriptions": [
-    {
-      "email": "user@example.com",
-      "chain": "bitcoin",
-      "subscribed_at": "2026-12-02T07:15:00Z"
-    }
-  ]
-}
 ```
 
 ---
@@ -145,7 +119,7 @@ this.LOCAL_API_URL = '/api/subscribe';
 }
 ```
 
-### 添加新区块链
+### 添加区块链
 
 编辑 `data/chains.json`：
 
@@ -159,8 +133,6 @@ this.LOCAL_API_URL = '/api/subscribe';
   "dataFile": "solana*.json"
 }
 ```
-
-创建对应数据文件 `data/solana_20261202.json`。
 
 ---
 
@@ -180,9 +152,7 @@ python3 server.py --port 8000
 
 | 文档 | 内容 |
 |------|------|
-| [docs/GitHub 部署指南.md](docs/GitHub 部署指南.md) | GitHub 静态部署详细步骤 |
-| [docs/本地部署文档.md](docs/本地部署文档.md) | 本地服务器部署指南 |
-| [docs/订阅功能实现.md](docs/订阅功能实现.md) | 订阅功能技术说明 |
+| [docs/部署指南.md](docs/部署指南.md) | GitHub + Cloudflare 部署详细步骤 |
 
 ---
 
@@ -192,5 +162,5 @@ MIT License
 
 ---
 
-**版本**: 1.1.0  
+**版本**: 2.0.0  
 **更新日期**: 2026-12-02

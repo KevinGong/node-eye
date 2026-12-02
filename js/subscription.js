@@ -2,11 +2,11 @@
  * Subscription.js - 订阅功能
  * 
  * 支持两种部署模式：
- * 1. GitHub 静态部署 - 使用 GitHub Issue 表单提交（无需认证）
- * 2. 本地服务器部署 - 使用 Python API 保存到本地文件
+ * 1. GitHub 部署 - 使用 Cloudflare Workers 代理 GitHub API（安全）
+ * 2. 本地部署 - 使用 Python 服务器 API
  * 
  * 配置说明：
- * - GitHub 部署：设置 DEPLOY_MODE = 'github'
+ * - GitHub 部署：设置 DEPLOY_MODE = 'cloudflare'
  * - 本地部署：设置 DEPLOY_MODE = 'local'
  */
 
@@ -19,14 +19,15 @@ class SubscriptionManager {
         this.subscribeBtn = document.getElementById('subscribeBtn');
         
         // ==================== 配置区域 ====================
-        // 部署模式：'github' 或 'local'
-        this.DEPLOY_MODE = 'github';
+        // 部署模式：'cloudflare' 或 'local'
+        this.DEPLOY_MODE = 'cloudflare';
         
-        // GitHub 配置（DEPLOY_MODE = 'github' 时使用）
-        this.GITHUB_OWNER = 'KevinGong';
-        this.GITHUB_REPO = 'node-eye';
+        // Cloudflare Worker URL（GitHub 部署时使用）
+        // 部署 Worker 后替换为你的地址
+        // 格式：https://xxx.xxx.workers.dev
+        this.WORKER_URL = 'https://YOUR_WORKER_URL.workers.dev';
         
-        // 本地服务器配置（DEPLOY_MODE = 'local' 时使用）
+        // 本地服务器 API（本地部署时使用）
         this.LOCAL_API_URL = '/api/subscribe';
         // ================================================
         
@@ -64,10 +65,7 @@ class SubscriptionManager {
     openModal() {
         if (!this.modal) return;
         
-        // 获取当前链名称
         const chainName = this.getCurrentChain();
-        
-        // 更新模态框中的链信息
         const chainSelect = document.getElementById('subscribeChain');
         if (chainSelect && chainName) {
             chainSelect.value = chainName.toLowerCase();
@@ -77,7 +75,6 @@ class SubscriptionManager {
         this.message.textContent = '';
         this.message.className = 'form-message';
         
-        // 聚焦邮箱输入框
         const emailInput = document.getElementById('subscribeEmail');
         if (emailInput) {
             emailInput.value = '';
@@ -96,11 +93,9 @@ class SubscriptionManager {
         if (window.app && window.app.currentChain) {
             return window.app.currentChain.name;
         }
-        
         if (window.app && window.app.chainsManager && window.app.chainsManager.currentChain) {
             return window.app.chainsManager.currentChain.name;
         }
-        
         return 'Bitcoin';
     }
 
@@ -112,32 +107,28 @@ class SubscriptionManager {
         
         console.log('订阅提交:', email);
         
-        // 验证邮箱
         if (!email || !this.isValidEmail(email)) {
             this.showMessage('请输入有效的邮箱地址', 'error');
             return;
         }
         
-        // 获取链选择
         const chainSelect = document.getElementById('subscribeChain');
         const chainName = chainSelect ? chainSelect.value : 'bitcoin';
         
         console.log('订阅信息:', { email, chain: chainName, mode: this.DEPLOY_MODE });
         
         try {
-            if (this.DEPLOY_MODE === 'github') {
-                // GitHub 部署模式：使用 GitHub Issue 表单（无需认证）
-                await this.submitViaGitHubIssue(email, chainName);
+            if (this.DEPLOY_MODE === 'cloudflare') {
+                await this.submitViaWorker(email, chainName);
             } else if (this.DEPLOY_MODE === 'local') {
-                // 本地部署模式：使用 Python API
                 await this.submitViaLocalAPI(email, chainName);
             } else {
                 throw new Error('未知的部署模式：' + this.DEPLOY_MODE);
             }
             
-            this.showMessage('✅ 订阅成功！请在新打开的页面中提交表单', 'success');
+            this.showMessage('✅ 订阅成功！', 'success');
             if (emailInput) emailInput.value = '';
-            setTimeout(() => this.closeModal(), 3000);
+            setTimeout(() => this.closeModal(), 2000);
         } catch (error) {
             console.error('订阅错误:', error);
             this.showMessage(`❌ 订阅失败：${error.message}`, 'error');
@@ -145,52 +136,39 @@ class SubscriptionManager {
     }
 
     /**
-     * GitHub 模式：通过 GitHub Issue 表单提交
-     * 优点：无需认证，GitHub 原生功能
-     * 缺点：需要在新页面提交表单
-     * 
-     * 工作流程：
-     * 1. 用户填写模态框表单
-     * 2. 打开 GitHub Issue 表单页面（预填充数据）
-     * 3. 用户点击提交
-     * 4. GitHub Actions 自动处理并保存到 subscriptions.json
-     * 5. Issue 自动关闭并显示结果
+     * Cloudflare 模式：通过 Worker 代理 GitHub API
+     * Token 存储在 Cloudflare 服务器端，安全
      */
-    async submitViaGitHubIssue(email, chain) {
-        // 构建 Issue 表单 URL（使用 GitHub 表单功能）
-        const issueUrl = `https://github.com/${this.GITHUB_OWNER}/${this.GITHUB_REPO}/issues/new?template=subscription.md`;
+    async submitViaWorker(email, chain) {
+        if (this.WORKER_URL === 'https://YOUR_WORKER_URL.workers.dev') {
+            throw new Error('请先配置 Cloudflare Worker URL！\n\n部署步骤：\n1. 访问 https://dash.cloudflare.com\n2. Workers & Pages → Create Worker\n3. 复制 cloudflare-worker/worker.js 代码\n4. 配置环境变量\n5. 复制 Worker URL 到 js/subscription.js');
+        }
         
-        // 预填充参数
-        const params = new URLSearchParams({
-            'email': email,
-            'chain': this.mapChainToOption(chain)
+        console.log('发送订阅到 Worker:', this.WORKER_URL);
+        
+        const response = await fetch(this.WORKER_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                email: email,
+                chain: chain,
+                timestamp: new Date().toISOString()
+            })
         });
         
-        const fullUrl = `${issueUrl}&${params.toString()}`;
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.error || '提交失败');
+        }
         
-        // 在新窗口打开 Issue 表单
-        window.open(fullUrl, '_blank');
-        
-        console.log('已打开 GitHub Issue 表单页面');
+        console.log('订阅提交成功');
+        return response;
     }
 
     /**
-     * 映射链 ID 到 Issue 表单选项
-     */
-    mapChainToOption(chainId) {
-        const chainMap = {
-            'bitcoin': 'Bitcoin (BTC)',
-            'ethereum': 'Ethereum (ETH)',
-            'litecoin': 'Litecoin (LTC)',
-            'dogecoin': 'Dogecoin (DOGE)'
-        };
-        return chainMap[chainId] || 'Bitcoin (BTC)';
-    }
-
-    /**
-     * 本地模式：通过本地服务器 API 提交
-     * 优点：实时保存，无需 GitHub API
-     * 缺点：需要运行本地服务器
+     * 本地模式：通过 Python 服务器 API 提交
      */
     async submitViaLocalAPI(email, chain) {
         console.log('发送订阅到本地 API:', this.LOCAL_API_URL);
@@ -230,7 +208,6 @@ class SubscriptionManager {
     }
 }
 
-// DOM 加载完成后初始化
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {
         window.subscriptionManager = new SubscriptionManager();

@@ -4,6 +4,11 @@
       "email": "test@example.com",
       "chain": "Bitcoin",
       "timestamp": "2026-11-27T14:40:00Z"
+    },
+    {
+      "email": "test@qq.com",
+      "chain": "bitcoin",
+      "subscribed_at": "2026-12-02T12:00:00Z"
     }
   ]
 }

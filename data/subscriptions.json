@@ -1,0 +1,9 @@
+{
+  "subscriptions": [
+    {
+      "email": "test@example.com",
+      "chain": "Bitcoin",
+      "timestamp": "2026-11-27T14:40:00Z"
+    }
+  ]
+}

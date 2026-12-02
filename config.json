@@ -1,0 +1,7 @@
+{
+  "pageSize": 10,
+  "defaultLanguage": "zh",
+  "defaultTheme": "light",
+  "dataPath": "data/",
+  "subscriptionFile": "data/subscriptions.json"
+}

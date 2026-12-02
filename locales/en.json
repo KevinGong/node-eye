@@ -7,6 +7,7 @@
   "subtitle": "Multi-Chain Node Monitoring Platform",
   "header": {
     "updateTime": "Updated:",
+    "dataDate": "Data Date:",
     "stats": {
       "currentChain": "Chain",
       "totalNodes": "Total Nodes",
@@ -69,6 +70,24 @@
     "switch": "Language",
     "en": "English",
     "zh": "中文"
+  },
+  "theme": {
+    "switch": "Theme",
+    "light": "Light",
+    "dark": "Dark",
+    "lightOption": "☀️ Light",
+    "darkOption": "🌙 Dark"
+  },
+  "pagination": {
+    "showing": "Showing",
+    "to": "to",
+    "of": "of",
+    "entries": "entries",
+    "page": "Page",
+    "first": "First",
+    "prev": "Previous",
+    "next": "Next",
+    "last": "Last"
   },
   "footer": {
     "copyright": "Node Eye © 2026 | Data Source: GitHub Repository | Pure Static Architecture",

@@ -858,3 +858,113 @@ body {
     margin-bottom: 16px;
     opacity: 0.5;
 }
+
+/* ========== Light Theme ========== */
+body.light-theme {
+    --bg-primary: #f5f7fa;
+    --bg-secondary: #ffffff;
+    --bg-card: #ffffff;
+    --bg-hover: #f0f2f5;
+    --text-primary: #1a1a1a;
+    --text-secondary: #4a5568;
+    --text-muted: #718096;
+    --border-color: #e2e8f0;
+    --accent-blue: #3182ce;
+    --accent-purple: #805ad5;
+    --accent-cyan: #319795;
+    --status-online: #059669;
+    --status-offline: #dc2626;
+    --status-bg-online: rgba(5, 150, 105, 0.1);
+    --status-bg-offline: rgba(220, 38, 38, 0.1);
+    --shadow-glow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+body.light-theme .header {
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.1);
+}
+
+body.light-theme .stat-card {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+body.light-theme .control-bar {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+body.light-theme .node-table-wrapper {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+/* ========== Pagination Styles ========== */
+.pagination-container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px;
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    margin-top: 20px;
+    border: 1px solid var(--border-color);
+}
+
+.pagination-info {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.btn-page {
+    padding: 8px 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    cursor: pointer;
+    color: var(--text-primary);
+    font-size: 1rem;
+    transition: all 0.2s;
+}
+
+.btn-page:hover:not(:disabled) {
+    background: var(--accent-blue);
+    color: white;
+    border-color: var(--accent-blue);
+}
+
+.btn-page:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.page-info {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin: 0 10px;
+}
+
+/* Theme Switcher */
+.theme-switcher {
+    margin-left: 15px;
+}
+
+/* ========== Data Date Bar ========== */
+.data-date-bar {
+    background: var(--bg-secondary);
+    padding: 15px 20px;
+    margin-bottom: 20px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    font-size: 0.95rem;
+    color: var(--text-secondary);
+}
+
+.data-date-bar #dataDate {
+    font-weight: 500;
+}

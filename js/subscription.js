@@ -1,6 +1,11 @@
 /**
- * Subscription.js - Direct subscription save to static file
- * No verification, no GitHub redirect
+ * Subscription.js - 订阅功能
+ * 使用 Formspree 实现邮件订阅（适用于 GitHub Pages）
+ * 
+ * 配置说明：
+ * 1. 访问 https://formspree.io 注册免费账号
+ * 2. 创建新表单，获取 Form ID
+ * 3. 修改下方 FORMSPREE_ENDPOINT 为你的 Form ID
  */
 
 class SubscriptionManager {
@@ -9,19 +14,27 @@ class SubscriptionManager {
         this.form = document.getElementById('subscribeForm');
         this.message = document.getElementById('subscribeMessage');
         this.closeBtn = document.getElementById('modalClose');
+        this.subscribeBtn = document.getElementById('subscribeBtn');
         
-        // Subscription API endpoint (GitHub API or local backend)
-        this.apiEndpoint = 'https://api.github.com/repos/KevinGong/node-eye/contents/data/subscribers.enc';
+        // ⚠️ 替换为你的 Formspree Form ID
+        // 获取方式：https://formspree.io → Create Form → 复制 Form ID
+        this.FORMSPREE_ENDPOINT = 'https://formspree.io/f/YOUR_FORM_ID';
         
+        this.init();
+    }
+
+    init() {
+        // 绑定关闭按钮
         if (this.closeBtn) {
             this.closeBtn.addEventListener('click', () => this.closeModal());
         }
         
+        // 绑定表单提交
         if (this.form) {
             this.form.addEventListener('submit', (e) => this.handleSubmit(e));
         }
         
-        // Close modal when clicking outside
+        // 点击模态框外部关闭
         if (this.modal) {
             this.modal.addEventListener('click', (e) => {
                 if (e.target === this.modal) {
@@ -29,220 +42,115 @@ class SubscriptionManager {
                 }
             });
         }
-    }
-
-    /**
-     * Open subscription modal
-     */
-    openModal() {
-        if (this.modal) {
-            this.modal.style.display = 'block';
-            this.message.textContent = '';
-            this.message.className = 'form-message';
+        
+        // 绑定订阅按钮
+        if (this.subscribeBtn) {
+            this.subscribeBtn.addEventListener('click', () => this.openModal());
         }
     }
 
-    /**
-     * Close subscription modal
-     */
+    openModal() {
+        if (!this.modal) return;
+        
+        // 获取当前链名称
+        const chainName = this.getCurrentChain();
+        
+        // 更新模态框中的链信息
+        const chainSelect = document.getElementById('subscribeChain');
+        if (chainSelect && chainName) {
+            chainSelect.value = chainName.toLowerCase();
+        }
+        
+        this.modal.style.display = 'block';
+        this.message.textContent = '';
+        this.message.className = 'form-message';
+        
+        // 聚焦邮箱输入框
+        const emailInput = document.getElementById('subscribeEmail');
+        if (emailInput) {
+            emailInput.value = '';
+            emailInput.focus();
+        }
+    }
+
     closeModal() {
         if (this.modal) {
             this.modal.style.display = 'none';
+            this.message.textContent = '';
         }
     }
 
-    /**
-     * Handle form submission - Direct save to static file
-     */
+    getCurrentChain() {
+        // 尝试从 window.app 获取
+        if (window.app && window.app.currentChain) {
+            return window.app.currentChain.name;
+        }
+        
+        // 尝试从 chainsManager 获取
+        if (window.app && window.app.chainsManager && window.app.chainsManager.currentChain) {
+            return window.app.chainsManager.currentChain.name;
+        }
+        
+        // 默认
+        return 'Bitcoin';
+    }
+
     async handleSubmit(e) {
         e.preventDefault();
         
-        const email = document.getElementById('subscribeEmail').value;
-        const chainId = document.getElementById('subscribeChain').value;
-        const i18n = window.i18n;
+        const emailInput = document.getElementById('subscribeEmail');
+        const email = emailInput ? emailInput.value.trim() : '';
         
-        if (!email || !chainId) {
-            this.showMessage(i18n ? i18n.t('subscription.error') : 'Please fill in all fields', 'error');
+        console.log('订阅提交:', email);
+        
+        // 验证邮箱
+        if (!email || !this.isValidEmail(email)) {
+            this.showMessage('请输入有效的邮箱地址', 'error');
             return;
         }
         
-        // Show loading state
-        this.showMessage('Processing...', '');
+        // 获取链选择
+        const chainSelect = document.getElementById('subscribeChain');
+        const chainName = chainSelect ? chainSelect.options[chainSelect.selectedIndex].text : 'Bitcoin';
+        
+        console.log('订阅信息:', { email, chain: chainName });
         
         try {
-            // Save subscription directly
-            await this.saveSubscription(email, chainId);
-            
-            this.showMessage(
-                i18n ? 
-                '✅ Subscription successful! You will receive daily reports.' : 
-                '✅ Subscription successful! You will receive daily reports.',
-                'success'
-            );
-            
-            // Clear form
-            this.form.reset();
-            
-            // Close modal after 3 seconds
-            setTimeout(() => this.closeModal(), 3000);
-            
-        } catch (error) {
-            console.error('Subscription error:', error);
-            this.showMessage(
-                i18n ? i18n.t('subscription.error') : 'Subscription failed. Please create an issue at GitHub.',
-                'error'
-            );
-            
-            // Fallback: Open GitHub Issue
-            setTimeout(() => {
-                this.openGitHubIssuePage(email, chainId);
-            }, 2000);
-        }
-    }
-
-    /**
-     * Save subscription to static file via GitHub API
-     */
-    async saveSubscription(email, chainId) {
-        // Note: This requires GitHub token for writing
-        // For production, use a backend proxy or GitHub Actions workflow_dispatch
-        
-        const subscription = {
-            email: email,
-            chain_id: chainId,
-            subscribed_at: new Date().toISOString(),
-            status: 'active'
-        };
-        
-        // Option 1: Try GitHub API (requires token)
-        try {
-            const token = localStorage.getItem('github_token');
-            if (token) {
-                await this.updateSubscribersFile(subscription, token);
-                return;
-            }
-        } catch (error) {
-            console.warn('GitHub API failed, using fallback');
-        }
-        
-        // Option 2: Save to localStorage (temporary)
-        this.saveToLocal(subscription);
-        
-        // Option 3: Send webhook to trigger GitHub Actions
-        await this.triggerWorkflow(email, chainId);
-    }
-
-    /**
-     * Update subscribers file via GitHub API
-     */
-    async updateSubscribersFile(subscription, token) {
-        // Get current file
-        const response = await fetch(this.apiEndpoint, {
-            headers: {
-                'Authorization': `token ${token}`,
-                'Accept': 'application/vnd.github.v3+json'
-            }
-        });
-        
-        const data = await response.json();
-        
-        // Decrypt current content (simplified - in production use proper decryption)
-        let content = { subscribers: [] };
-        if (data.content) {
-            try {
-                const decoded = atob(data.content);
-                content = JSON.parse(decoded);
-            } catch (e) {
-                console.warn('Could not decrypt, starting fresh');
-            }
-        }
-        
-        // Add subscription
-        content.subscribers.push(subscription);
-        
-        // Encrypt and update
-        const encrypted = btoa(JSON.stringify(content));
-        
-        await fetch(this.apiEndpoint, {
-            method: 'PUT',
-            headers: {
-                'Authorization': `token ${token}`,
-                'Accept': 'application/vnd.github.v3+json',
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                message: `feat: Add subscription ${subscription.email}`,
-                content: encrypted,
-                sha: data.sha
-            })
-        });
-    }
-
-    /**
-     * Trigger GitHub Actions workflow to add subscription
-     */
-    async triggerWorkflow(email, chainId) {
-        // This triggers a workflow_dispatch event
-        // Requires GitHub token with repo scope
-        const token = localStorage.getItem('github_token');
-        
-        if (!token) {
-            // No token, save locally and inform user
-            console.log('No GitHub token, saved locally');
-            return;
-        }
-        
-        await fetch('https://api.github.com/repos/KevinGong/node-eye/actions/workflows/add-subscription.yml/dispatches', {
-            method: 'POST',
-            headers: {
-                'Authorization': `token ${token}`,
-                'Accept': 'application/vnd.github.v3+json',
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                ref: 'main',
-                inputs: {
+            // 发送到 Formspree
+            const response = await fetch(this.FORMSPREE_ENDPOINT, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
                     email: email,
-                    chain_id: chainId
-                }
-            })
-        });
+                    chain: chainName,
+                    _subject: `New Subscription: ${chainName}`  // 邮件主题
+                })
+            });
+            
+            if (response.ok) {
+                const result = await response.json();
+                console.log('Formspree 响应:', result);
+                this.showMessage('✅ 订阅成功！数据更新时将通知您', 'success');
+                if (emailInput) emailInput.value = '';
+                setTimeout(() => this.closeModal(), 2000);
+            } else {
+                const error = await response.json();
+                throw new Error(error.errors ? error.errors[0].message : '提交失败');
+            }
+        } catch (error) {
+            console.error('订阅错误:', error);
+            this.showMessage(`❌ 订阅失败：${error.message}`, 'error');
+        }
     }
 
-    /**
-     * Save to localStorage as fallback
-     */
-    saveToLocal(subscription) {
-        const key = 'nodeeye_pending_subscription';
-        localStorage.setItem(key, JSON.stringify(subscription));
-        console.log('Subscription saved to localStorage:', subscription);
+    isValidEmail(email) {
+        const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        return re.test(email);
     }
 
-    /**
-     * Open GitHub Issue as fallback
-     */
-    openGitHubIssuePage(email, chainId) {
-        const title = encodeURIComponent(`[Subscribe] ${email}`);
-        const body = encodeURIComponent(
-            `## Subscription Request\n\n` +
-            `**Email:** ${email}\n` +
-            `**Blockchain:** ${chainId}\n\n` +
-            `---\n` +
-            `Please add this subscription.`
-        );
-        
-        const url = `https://github.com/KevinGong/node-eye/issues/new?title=${title}&body=${body}`;
-        window.open(url, '_blank');
-        
-        this.showMessage(
-            '📝 Please create the issue to complete subscription',
-            'success'
-        );
-    }
-
-    /**
-     * Show message in modal
-     */
     showMessage(text, type) {
         if (this.message) {
             this.message.textContent = text;
@@ -251,5 +159,11 @@ class SubscriptionManager {
     }
 }
 
-// Export singleton
-window.subscriptionManager = new SubscriptionManager();
+// DOM 加载完成后初始化
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+        window.subscriptionManager = new SubscriptionManager();
+    });
+} else {
+    window.subscriptionManager = new SubscriptionManager();
+}

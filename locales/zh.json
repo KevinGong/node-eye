@@ -7,12 +7,13 @@
   "subtitle": "多链节点监控平台",
   "header": {
     "updateTime": "更新时间:",
+    "dataDate": "数据日期:",
     "stats": {
       "currentChain": "当前链",
       "totalNodes": "节点总数",
       "onlineNodes": "在线节点",
       "offlineNodes": "离线节点",
-      "avgUptime": "平均可用率"
+      "avgUptime": "平均响应时间"
     }
   },
   "controls": {
@@ -69,6 +70,24 @@
     "switch": "语言",
     "en": "English",
     "zh": "中文"
+  },
+  "theme": {
+    "switch": "主题",
+    "light": "浅色",
+    "dark": "深色",
+    "lightOption": "☀️ 浅色",
+    "darkOption": "🌙 深色"
+  },
+  "pagination": {
+    "showing": "显示",
+    "to": "到",
+    "of": "共",
+    "entries": "条记录",
+    "page": "第",
+    "first": "首页",
+    "prev": "上一页",
+    "next": "下一页",
+    "last": "末页"
   },
   "footer": {
     "copyright": "Node Eye © 2026 | 数据来源：GitHub 仓库 | 纯静态架构",

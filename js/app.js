@@ -11,13 +11,21 @@ class NodeEyeApp {
         this.i18n = window.i18n;
         this.currentData = null;
         this.filteredNodes = [];
+        this.config = null;
         
         // Bind DOM elements
         this.searchInput = document.getElementById('searchInput');
         this.statusFilter = document.getElementById('statusFilter');
         this.sortSelect = document.getElementById('sortSelect');
         this.languageSelect = document.getElementById('languageSelect');
+        this.themeSelect = document.getElementById('themeSelect');
         this.subscribeBtn = document.getElementById('subscribeBtn');
+        
+        // Pagination buttons
+        this.firstPageBtn = document.getElementById('firstPage');
+        this.prevPageBtn = document.getElementById('prevPage');
+        this.nextPageBtn = document.getElementById('nextPage');
+        this.lastPageBtn = document.getElementById('lastPage');
         
         // Bind events
         this.bindEvents();
@@ -28,12 +36,23 @@ class NodeEyeApp {
      */
     async init() {
         try {
+            // Load config first
+            await this.loadConfig();
+            
             // Initialize i18n first
             await this.i18n.init();
             
             // Set language selector value
             if (this.languageSelect) {
                 this.languageSelect.value = this.i18n.getCurrentLang();
+            }
+            
+            // Initialize theme
+            this.initTheme();
+            
+            // Set page size from config
+            if (this.config && this.config.pageSize) {
+                this.renderer.setPageSize(this.config.pageSize);
             }
             
             // Load chain configuration
@@ -62,6 +81,34 @@ class NodeEyeApp {
     }
 
     /**
+     * Load configuration
+     */
+    async loadConfig() {
+        try {
+            const response = await fetch('config.json');
+            this.config = await response.json();
+        } catch (error) {
+            console.warn('Config not found, using defaults');
+            this.config = {
+                pageSize: 10,
+                defaultLanguage: 'zh',
+                defaultTheme: 'light'
+            };
+        }
+    }
+
+    /**
+     * Initialize theme
+     */
+    initTheme() {
+        const savedTheme = localStorage.getItem('nodeeye_theme') || this.config.defaultTheme || 'light';
+        document.body.className = savedTheme + '-theme';
+        if (this.themeSelect) {
+            this.themeSelect.value = savedTheme;
+        }
+    }
+
+    /**
      * Load current chain data
      */
     async loadCurrentChain() {
@@ -69,19 +116,58 @@ class NodeEyeApp {
         
         try {
             const chainId = this.chainsManager.getCurrentChain().id;
+            console.log(`Loading chain: ${chainId}`);
+            
             const data = await this.chainsManager.loadChainData(chainId);
+            console.log('Data loaded:', data);
+            
+            if (!data) {
+                throw new Error('No data returned');
+            }
             
             this.currentData = data;
-            this.filteredNodes = [...data.nodes];
             
             // Update UI
-            this.renderer.renderUpdateTime(data.lastUpdate);
-            this.renderer.renderStats(this.filteredNodes, this.chainsManager.getCurrentChain());
+            this.renderer.renderUpdateTime(data.timestamp || data.lastUpdate);
+            this.renderer.renderStats(data, this.chainsManager.getCurrentChain());
+            
+            // 支持两种数据格式：endpoints 字典 或 nodes 数组
+            if (data.endpoints && Object.keys(data.endpoints).length > 0) {
+                // 格式 1：endpoints 字典（新格式）
+                console.log('Endpoints found:', Object.keys(data.endpoints).length);
+                this.filteredNodes = this.convertEndpointsToNodes(data.endpoints);
+                console.log(`Loaded ${this.filteredNodes.length} nodes from endpoints`);
+            } else if (data.nodes && Array.isArray(data.nodes)) {
+                // 格式 2：nodes 数组（旧格式）
+                console.log('Nodes array found:', data.nodes.length);
+                this.filteredNodes = [...data.nodes];
+                console.log(`Loaded ${this.filteredNodes.length} nodes from nodes array`);
+            } else {
+                console.warn('No endpoints or nodes found in data');
+                this.filteredNodes = [];
+            }
+            
+            console.log('Final filteredNodes:', this.filteredNodes.length);
             this.applyFiltersAndSort();
             
         } catch (error) {
             console.error('Failed to load chain data:', error);
             this.renderer.renderEmpty();
+            // 显示错误信息
+            const tbody = document.getElementById('nodeTableBody');
+            if (tbody) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="13">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">❌</div>
+                                <p>加载失败：${error.message}</p>
+                                <p style="font-size: 0.8em; color: var(--text-muted);">请检查 data 目录下是否有正确的数据文件</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }
         }
     }
 
@@ -115,11 +201,34 @@ class NodeEyeApp {
             });
         }
         
+        // Theme switcher
+        if (this.themeSelect) {
+            this.themeSelect.addEventListener('change', (e) => {
+                const theme = e.target.value;
+                document.body.className = theme + '-theme';
+                localStorage.setItem('nodeeye_theme', theme);
+            });
+        }
+        
         // Subscribe button
         if (this.subscribeBtn && this.subscriptionManager) {
             this.subscribeBtn.addEventListener('click', () => {
                 this.subscriptionManager.openModal();
             });
+        }
+        
+        // Pagination buttons
+        if (this.firstPageBtn) {
+            this.firstPageBtn.addEventListener('click', () => this.renderer.goToFirst());
+        }
+        if (this.prevPageBtn) {
+            this.prevPageBtn.addEventListener('click', () => this.renderer.goToPrev());
+        }
+        if (this.nextPageBtn) {
+            this.nextPageBtn.addEventListener('click', () => this.renderer.goToNext());
+        }
+        if (this.lastPageBtn) {
+            this.lastPageBtn.addEventListener('click', () => this.renderer.goToLast());
         }
         
         // Search input
@@ -152,18 +261,48 @@ class NodeEyeApp {
     }
 
     /**
+     * Convert endpoints object to nodes array for table display
+     */
+    convertEndpointsToNodes(endpoints) {
+        const nodes = [];
+        
+        console.log(`Converting ${Object.keys(endpoints).length} endpoints to nodes array`);
+        
+        for (const [key, endpoint] of Object.entries(endpoints)) {
+            nodes.push({
+                nodeId: key,
+                nodeName: key,
+                host: endpoint.host || key.split(':')[0],
+                port: endpoint.port || key.split(':')[1],
+                ssl: endpoint.ssl || false,
+                status: endpoint.status || 'offline',
+                lastUpdate: endpoint.last_seen || endpoint.discovered_at || '',
+                location: endpoint.ip_address || 'Unknown',
+                server_version: endpoint.server_version || '',
+                protocol_version: endpoint.protocol_version || '',
+                height: 0,
+                response_time_ms: endpoint.response_time_ms || null,
+                error: endpoint.error || null
+            });
+        }
+        
+        console.log(`Converted ${nodes.length} nodes`);
+        return nodes;
+    }
+
+    /**
      * Apply filters and sort
      */
     applyFiltersAndSort() {
-        if (!this.currentData) return;
+        if (!this.filteredNodes) return;
 
-        let nodes = [...this.currentData.nodes];
+        let nodes = [...this.filteredNodes];
 
         // Apply search filter
         const searchTerm = this.searchInput.value.toLowerCase().trim();
         if (searchTerm) {
             nodes = nodes.filter(node => 
-                node.host.toLowerCase().includes(searchTerm)
+                node.host && node.host.toLowerCase().includes(searchTerm)
             );
         }
 
@@ -177,7 +316,6 @@ class NodeEyeApp {
         const sortValue = this.sortSelect.value;
         this.sortNodes(nodes, sortValue);
 
-        this.filteredNodes = nodes;
         this.renderer.renderNodes(nodes);
     }
 

@@ -30,6 +30,14 @@
                         </select>
                     </div>
                     
+                    <!-- Theme Switcher -->
+                    <div class="theme-switcher">
+                        <select id="themeSelect" class="control-select" data-i18n-title="theme.switch">
+                            <option value="light" data-i18n="theme.lightOption">☀️ Light</option>
+                            <option value="dark" data-i18n="theme.darkOption">🌙 Dark</option>
+                        </select>
+                    </div>
+                    
                     <!-- Subscribe Button -->
                     <button id="subscribeBtn" class="btn-subscribe" data-i18n="subscription.button" data-i18n-title="subscription.title">
                         📧 Subscribe
@@ -140,6 +148,31 @@
                     <!-- Dynamically generated -->
                 </tbody>
             </table>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div class="pagination-container">
+            <div class="pagination-info">
+                <span data-i18n="pagination.showing">Showing</span>
+                <span id="paginationStart">0</span>
+                <span data-i18n="pagination.to">to</span>
+                <span id="paginationEnd">0</span>
+                <span data-i18n="pagination.of">of</span>
+                <span id="paginationTotal">0</span>
+                <span data-i18n="pagination.entries">entries</span>
+            </div>
+            <div class="pagination-controls">
+                <button id="firstPage" class="btn-page" data-i18n-title="pagination.first">⏮</button>
+                <button id="prevPage" class="btn-page" data-i18n-title="pagination.prev">◀</button>
+                <span class="page-info">
+                    <span data-i18n="pagination.page">Page</span>
+                    <span id="currentPage">1</span>
+                    <span data-i18n="pagination.of">of</span>
+                    <span id="totalPages">1</span>
+                </span>
+                <button id="nextPage" class="btn-page" data-i18n-title="pagination.next">▶</button>
+                <button id="lastPage" class="btn-page" data-i18n-title="pagination.last">⏭</button>
             </div>
         </div>
 

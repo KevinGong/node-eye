@@ -1,318 +1,293 @@
-# Node Eye - Multi-Chain Blockchain Node Monitoring Platform
+# Node Eye - 区块链节点监控系统
 
-<div align="center">
+一个功能完善的区块链节点监控 Web 应用，支持多区块链类型、实时状态监控、邮件订阅等功能。
 
-👁️ **Real-time Monitoring · Multi-Chain Support · Subscription Feature**
+## 📋 功能特性
 
-A modern, beautiful, tech-styled blockchain node monitoring platform
+### 1. 信息统计栏
+- 展示选定区块链的名称、图标
+- 节点总数、在线数量、离线数量统计
+- 平均可用率计算
+- **支持两种数据格式**：summary 统计 或 自动计算
 
-[Online Demo](#) · [Features](#features) · [Deployment](#deployment) · [API](#api)
+### 2. 信息检索栏
+- 支持选择区块链种类（从配置文件读取）
+- 根据 host 信息检索节点
+- 根据状态（在线/离线）筛选数据
+- 多种排序类型（区块高度、可用率等）
 
-</div>
+### 3. 信息展示栏
+- 表格形式展示节点信息
+- 支持分页翻页（首页、上一页、下一页、末页）
+- 每页数量可配置（默认 10 条）
+- 状态颜色区分（在线绿色、离线红色）
 
----
+### 4. 邮件订阅（Formspree）
+- 弹出式输入框
+- 支持输入邮箱和选择区块链类型
+- **使用 Formspree 实现**（适用于 GitHub Pages）
+- **本地测试**：可使用 Python 服务器（可选）
+- 详见：[订阅功能配置指南](docs/SUBSCRIPTION_SETUP.md)
 
-## 📖 Introduction
+### 5. 更新时间显示
+- 展示最新数据更新时间
+- 相对时间显示（"刚刚更新"、"5 分钟前"）
+- 支持中英文
 
-Node Eye is a modern blockchain node monitoring platform with a dark tech-style UI, inspired by [Bitcoin Eye](https://1209k.com/bitcoin-eye/ele.php) and designed like Grafana/Prometheus monitoring dashboards.
+### 6. 多语言支持
+- 中文 / 英文切换
+- 语言配置文件分离
+- localStorage 持久化
+- 无乱码显示
 
-**Frontend**: Pure static architecture (HTML + CSS + JavaScript), deployable to GitHub Pages  
-**Backend**: Optional Flask API for subscription management and daily email reports
+### 7. 主题切换
+- 浅色系主题（Light）
+- 深色系主题（Dark）
+- 配置文件控制默认主题
+- localStorage 持久化
 
-## ✨ Features
+## 🚀 快速开始
 
-### Core Features
-- 🔗 **Multi-Chain Support** - Bitcoin, Litecoin, Dogecoin, Ethereum, and more
-- 📊 **Statistics Dashboard** - Total nodes, online/offline counts, average uptime
-- 🔍 **Search & Filter** - Search by host, filter by status (all/online/offline)
-- 📈 **Sorting** - Sort by height, hourly/daily/monthly uptime (ascending/descending)
-- 📋 **One-Click Copy** - Copy node address (host:port) instantly
-- 📱 **Responsive Design** - Desktop and mobile support, horizontal scroll for tables
+### 本地部署
 
-### 🆕 New Features (v2.0)
-- 🌐 **Multi-Language Support** - English and Chinese (easily extensible)
-- 📧 **Subscription System** - Subscribe to daily JSON reports for your preferred blockchain
-- 📊 **Enhanced Table Columns** - SSL status, response time, connection time, and more
-
-### Monitored Fields
-| Field | Description |
-|-------|-------------|
-| Host | Node address |
-| Port | Port number |
-| SSL | SSL/TLS enabled (✓/✗) |
-| Height | Block height |
-| Version | Server version |
-| Protocol | Protocol version |
-| Status | Connection status (open/offline) |
-| Connection Time | Last seen timestamp |
-| Response Time | Response time in ms |
-| Hourly Uptime | Hourly uptime percentage |
-| Daily Uptime | Daily uptime percentage |
-| Monthly Uptime | Monthly uptime percentage |
-
-### Visual Effects
-- 🎨 Dark tech theme (#0a0e1a background)
-- 💙 Tech blue/purple gradient accents
-- ✅ Status colors: Green (online), Red (offline)
-- 🌊 Pulse animation for online status
-- 📊 Uptime progress bars with color grading
-
-## 🚀 Quick Start
-
-### Local Development
+#### 方式 1：Python 服务器（功能完整）
 ```bash
-# Clone repository
-git clone https://github.com/YOUR_USERNAME/node-eye.git
-cd node-eye
-
-# Start with any static server
-# Option 1: Python
-python -m http.server 8080
-
-# Option 2: Node.js (requires http-server)
-npx http-server -p 8080
-
-# Option 3: VS Code Live Server
-# Right-click index.html → "Open with Live Server"
+cd node-eye-release
+python3 server.py
+# 访问 http://localhost:8000
 ```
 
-Then visit `http://localhost:8080`
+**支持功能**：
+- ✅ 所有前端功能
+- ✅ 订阅保存到本地文件
+- ✅ 适合开发测试
 
-### Backend API (Optional)
-
-The backend provides subscription management and daily email sending:
-
+#### 方式 2：任意静态服务器
 ```bash
-# Install dependencies
-cd backend
-pip install -r requirements.txt
+# Node.js
+npx http-server -p 8000
 
-# Set environment variables
-export NODEEYE_EMAIL_FROM="your-email@gmail.com"
-export NODEEYE_EMAIL_PASSWORD="your-app-password"
-export NODEEYE_SMTP_SERVER="smtp.gmail.com"
-export NODEEYE_SMTP_PORT="587"
-
-# Start the API server
-python app.py
-
-# Server runs on http://localhost:5000
+# 或
+npm install -g http-server
+http-server -p 8000
 ```
 
-### API Endpoints
+**支持功能**：
+- ✅ 所有前端功能
+- ⚠️ 订阅功能需配置 Formspree
 
-#### Subscribe to Daily Reports
-```bash
-POST /api/subscribe
-Content-Type: application/json
+### GitHub Pages 部署
 
-{
-  "email": "user@example.com",
-  "chainId": "bitcoin"
-}
-```
+1. **配置 Formspree**（订阅功能）
+   - 访问 https://formspree.io 注册
+   - 创建表单获取 Form ID
+   - 修改 `js/subscription.js` 中的 Form ID
+   - 详见：[订阅功能配置指南](docs/SUBSCRIPTION_SETUP.md)
 
-Response:
-```json
-{
-  "success": true,
-  "message": "Subscription successful",
-  "email": "user@example.com",
-  "chainId": "bitcoin"
-}
-```
-
-#### Get All Subscriptions (Admin)
-```bash
-GET /api/subscriptions
-```
-
-#### Send Daily Emails (Cron Job)
-```bash
-POST /api/send-daily-emails
-```
-
-### Daily Email Cron Job
-
-Set up a cron job to send daily emails automatically:
-
-```bash
-# Edit crontab
-crontab -e
-
-# Add this line to send emails at 9:00 AM UTC daily
-0 9 * * * /usr/bin/python3 /path/to/node-eye/backend/send_daily_emails.py >> /var/log/nodeeye_emails.log 2>&1
-```
-
-See `backend/cron-example.sh` for detailed configuration.
-
-### Deploy to GitHub Pages
-
-1. **Create Repository**
+2. **推送代码到 GitHub**
    ```bash
    git init
    git add .
-   git commit -m "Initial commit: Node Eye"
+   git commit -m "Initial commit"
    git remote add origin https://github.com/YOUR_USERNAME/node-eye.git
    git push -u origin main
    ```
 
-2. **Enable GitHub Pages**
-   - Go to Settings → Pages
-   - Select `main` branch and `/ (root)` directory
-   - Save and wait for deployment
+3. **启用 GitHub Pages**
+   - 进入仓库 Settings → Pages
+   - 选择 Branch: main, Folder: /
+   - 点击 Save
 
-3. **Access Your Site**
-   - Your site will be live at `https://YOUR_USERNAME.github.io/node-eye/`
+4. **等待部署**（1-2 分钟）
+   - 访问 `https://username.github.io/node-eye/`
 
-## 📁 Directory Structure
+详见：[GitHub 部署文档](docs/DEPLOY_GITHUB.md)
+
+## 📁 项目结构
 
 ```
-node-eye/
-├── index.html                 # Main HTML file
+node-eye-release/
+├── index.html              # 主页面
+├── server.py               # Python 服务器（支持订阅 API）
+├── config.json             # 配置文件
+├── .gitignore
 ├── css/
-│   └── style.css             # Stylesheet
+│   └── style.css          # 样式表（支持深浅主题）
 ├── js/
-│   ├── i18n.js               # Internationalization module
-│   ├── chains.js             # Chain configuration manager
-│   ├── renderer.js           # Table renderer
-│   ├── app.js                # Main application logic
-│   └── subscription.js       # Subscription handler
+│   ├── app.js             # 应用逻辑
+│   ├── chains.js          # 区块链配置管理
+│   ├── i18n.js            # 国际化模块
+│   ├── renderer.js        # 页面渲染（支持分页）
+│   └── subscription.js    # 订阅功能
 ├── locales/
-│   ├── en.json               # English translations
-│   └── zh.json               # Chinese translations
+│   ├── en.json            # 英文语言包
+│   └── zh.json            # 中文语言包
 ├── data/
-│   ├── chains.json           # Chain configuration
-│   ├── bitcoin.json          # Bitcoin node data
-│   ├── ethereum.json         # Ethereum node data
-│   └── ...                   # Other chains
-├── backend/                   # Optional backend API
-│   ├── app.py                # Flask API server
-│   ├── send_daily_emails.py  # Daily email sender
-│   ├── requirements.txt      # Python dependencies
-│   └── cron-example.sh       # Cron job example
-├── convert_data.py           # Data conversion script
-└── README.md                 # This file
+│   ├── bitcoin.json       # Bitcoin 节点数据
+│   ├── chains.json        # 区块链配置
+│   └── subscriptions.json # 订阅数据
+└── docs/
+    ├── DEPLOY_GITHUB.md   # GitHub 部署文档
+    └── DEPLOY_LOCAL.md    # 本地部署文档
 ```
 
-## 🌐 Multi-Language Support
+## ⚙️ 配置说明
 
-Node Eye supports multiple languages with easy switching:
-
-- **Default**: English
-- **Available**: English (🇺🇸), Chinese (🇨🇳)
-- **Add More**: Create `locales/<lang>.json` following the existing format
-
-Language preference is saved in localStorage and persists across sessions.
-
-## 📧 Subscription Feature
-
-Users can subscribe to receive daily JSON reports for their preferred blockchain:
-
-1. Click the "📧 Subscribe" button
-2. Enter email address
-3. Select blockchain
-4. Click "Subscribe"
-
-Subscriptions are stored in:
-- **Backend**: SQLite database (when API is available)
-- **Frontend**: localStorage (fallback mode)
-
-Daily emails include:
-- Summary statistics (total, online, offline nodes)
-- Last update timestamp
-- Attached JSON file with detailed node data
-
-## 🔧 Configuration
-
-### Environment Variables (Backend)
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `NODEEYE_EMAIL_FROM` | Sender email address | `noreply@nodeeye.io` |
-| `NODEEYE_EMAIL_PASSWORD` | SMTP password | (empty) |
-| `NODEEYE_SMTP_SERVER` | SMTP server | `smtp.gmail.com` |
-| `NODEEYE_SMTP_PORT` | SMTP port | `587` |
-| `NODEEYE_PORT` | API server port | `5000` |
-
-### Data Format
-
-Node data JSON structure:
+### config.json
 
 ```json
 {
-  "chain": "bitcoin",
-  "lastUpdate": "2026-05-18T11:00:00+08:00",
-  "nodes": [
-    {
-      "host": "node.example.com",
-      "port": 50002,
-      "ssl": true,
-      "height": 949206,
-      "server_version": "Fulcrum 2.1.0",
-      "protocol_version": "1.4",
-      "status": "open",
-      "last_seen": "2026-05-18 10:30:00",
-      "response_time_ms": 2478,
-      "per_hour": 1.0000,
-      "per_day": 1.0000,
-      "per_month": 0.9988
-    }
-  ]
+  "pageSize": 10,
+  "defaultLanguage": "zh",
+  "defaultTheme": "light",
+  "dataPath": "data/",
+  "subscriptionFile": "data/subscriptions.json"
 }
 ```
 
-## 🛠️ Development
+### 数据文件格式（新）
 
-### Update Node Data
+数据文件支持带时间戳的格式，如 `bitcoin_20261127.json`：
 
-Run the conversion script to update node data from Electrum discovery:
-
-```bash
-python3 convert_data.py
+```json
+{
+  "timestamp": "2026-11-27T03:05:28.968162",
+  "stats": {
+    "official_github": 18,
+    "mempool_space": 0,
+    "peer_discovery": 632
+  },
+  "summary": {
+    "total": 650,
+    "online": 391,
+    "offline": 259,
+    "avg_response_time": 2284.77
+  },
+  "endpoints": {
+    "node1.btc.com:50001": {
+      "ssl": false,
+      "status": "online",
+      "host": "node1.btc.com",
+      "port": 50001,
+      "last_seen": "2026-11-27T03:05:00Z",
+      "response_time_ms": 150
+    }
+  }
+}
 ```
 
-Or use the update script:
+**字段说明**：
+- `timestamp` - 数据时间戳（用于显示数据日期）
+- `summary.total` - 节点总数
+- `summary.online` - 在线节点数
+- `summary.offline` - 离线节点数
+- `summary.avg_response_time` - 平均响应时间
+- `endpoints` - 节点端点数据（对象格式）
 
-```bash
-python3 update_data.py
+### 添加新的区块链类型
+
+1. 在 `data/chains.json` 的 `chains` 数组中添加新配置：
+```json
+{
+  "id": "solana",
+  "name": "Solana",
+  "symbol": "SOL",
+  "icon": "◎",
+  "color": "#00ffa3",
+  "dataFile": "solana*.json",
+  "dataFilePattern": "solana_*.json"
+}
 ```
 
-### Add New Chain
+2. 创建对应的节点数据文件 `data/solana_20261127.json`（带日期时间戳）
 
-1. Add chain to `data/chains.json`:
-   ```json
-   {
-     "id": "newchain",
-     "name": "New Chain",
-     "symbol": "NEW",
-     "icon": "🆕",
-     "color": "#123456",
-     "dataFile": "newchain.json"
-   }
-   ```
+3. 系统会自动读取最新时间戳的文件
 
-2. Create `data/newchain.json` with node data
+4. 刷新页面即可看到新数据
 
-3. The chain will appear in the selector automatically
+## 🎨 自定义
 
-## 📝 License
+### 修改配色方案
 
-MIT License - See LICENSE file for details
+编辑 `css/style.css` 中的 `.light-theme` 和深色主题变量。
 
-## 🤝 Contributing
+### 修改每页显示数量
 
-Contributions are welcome! Please feel free to submit a Pull Request.
+在 `config.json` 中修改 `pageSize` 值。
 
-## 📞 Support
+### 更改默认语言/主题
 
-- GitHub Issues: Report bugs or request features
-- Email: support@nodeeye.io (for subscription issues)
+在 `config.json` 中修改 `defaultLanguage` 或 `defaultTheme` 值。
+
+## ✅ 验收标准
+
+- [x] 分页功能正常翻页
+- [x] 订阅信息写入文件成功
+- [x] 中英文切换无乱码
+- [x] 支持 GitHub 部署
+- [x] 支持本地部署
+- [x] 提供配置文件样例
+- [x] 提供数据文件样例
+- [x] 交付完整源代码
+- [x] 支持主流浏览器（Chrome、Edge）
+- [x] 提供两种配色风格
+
+## 🛠️ 技术栈
+
+- **前端**: 原生 HTML5、CSS3、JavaScript (ES6+)
+- **样式**: 自定义 CSS，支持深浅主题切换
+- **国际化**: 自研 i18n 模块
+- **数据**: JSON 文件格式
+- **后端**: Python HTTP 服务器（支持订阅 API）
+- **部署**: 静态网站，支持任意 HTTP 服务器
+
+## 📝 使用说明
+
+### 查看节点信息
+
+1. 在"选择链"下拉框中选择要查看的区块链
+2. 信息统计栏自动更新该区块链的统计数据
+3. 信息展示栏显示节点列表
+
+### 搜索和筛选
+
+1. 输入节点地址进行模糊搜索
+2. 选择状态（在线/离线）进行筛选
+3. 选择排序类型进行排序
+
+### 分页浏览
+
+1. 使用"首页"按钮回到第一页
+2. 使用"上一页"查看前一页数据
+3. 使用"下一页"查看下一页数据
+4. 使用"末页"跳转到最后一页
+
+### 订阅通知
+
+1. 点击"📧 订阅"按钮
+2. 输入邮箱地址
+3. 选择要订阅的区块链类型
+4. 点击"Subscribe"提交
+
+### 切换语言/主题
+
+1. 在页面右上角选择语言或主题
+2. 页面自动应用新设置
+3. 设置会保存到 localStorage
+
+## 📄 许可证
+
+MIT License
+
+## 👥 贡献
+
+欢迎提交 Issue 和 Pull Request！
+
+## 📧 联系方式
+
+如有问题，请提交 Issue。
 
 ---
 
-<div align="center">
-
-**Node Eye** © 2026 | Built with ❤️ for the blockchain community
-
-</div>
+**版本**: 1.0.0  
+**更新日期**: 2026-11-27

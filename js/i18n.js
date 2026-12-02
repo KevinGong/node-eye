@@ -103,6 +103,12 @@ class I18nManager {
             th.textContent = this.t(th.dataset.i18n);
         });
         
+        // Update select options with data-i18n attribute
+        document.querySelectorAll('option[data-i18n]').forEach(opt => {
+            const key = opt.dataset.i18n;
+            opt.textContent = this.t(key);
+        });
+        
         // Dispatch event for custom updates
         window.dispatchEvent(new CustomEvent('i18n:updated', { 
             detail: { lang: this.currentLang } 

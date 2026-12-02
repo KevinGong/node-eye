@@ -1,0 +1,117 @@
+{
+  "timestamp": "2026-11-27T03:05:28.968162",
+  "stats": {
+    "official_github": 18,
+    "mempool_space": 0,
+    "peer_discovery": 632
+  },
+  "summary": {
+    "total": 650,
+    "online": 391,
+    "offline": 259,
+    "by_source": {
+      "fallback": 18,
+      "peer_discovery": 632
+    },
+    "by_software": {
+      "ElectrumX": 289,
+      "Fulcrum": 97,
+      "electrs-esplora": 4
+    },
+    "by_country": {
+      "Unknown": 391
+    },
+    "by_port": {
+      "50001": 286,
+      "50002": 316,
+      "60002": 27,
+      "57002": 1,
+      "57001": 1,
+      "60001": 3,
+      "443": 2,
+      "48001": 1,
+      "48002": 1,
+      "51002": 3,
+      "5010": 2,
+      "5000": 2,
+      "50021": 1,
+      "51001": 2,
+      "5001": 2
+    },
+    "avg_response_time": 2284.76726342711
+  },
+  "endpoints": {
+    "electrum.hsmiths.com:50001": {
+      "ssl": false,
+      "source": "fallback",
+      "status": "offline",
+      "last_seen": "2026-06-20T03:00:03.241451",
+      "discovered_at": "2026-06-20T03:00:03.241457",
+      "host": "electrum.hsmiths.com",
+      "port": 50001,
+      "server_version": null,
+      "protocol_version": null,
+      "tcp_port": null,
+      "ssl_port": null,
+      "genesis_hash": null,
+      "pruning": null,
+      "ip_address": null,
+      "response_time_ms": null,
+      "error": "无法连接到 electrum.hsmiths.com:50001 - [Errno 111] Connection refused"
+    },
+    "electrum.festivaldelhumor.org:50002": {
+      "ssl": true,
+      "source": "fallback",
+      "status": "offline",
+      "last_seen": "2026-06-20T03:00:03.241510",
+      "discovered_at": "2026-06-20T03:00:03.241512",
+      "host": "electrum.festivaldelhumor.org",
+      "port": 50002,
+      "server_version": null,
+      "protocol_version": null,
+      "tcp_port": null,
+      "ssl_port": null,
+      "genesis_hash": null,
+      "pruning": null,
+      "ip_address": null,
+      "response_time_ms": null,
+      "error": "无法连接到 electrum.festivaldelhumor.org:50002 - [Errno -2] Name or service not known"
+    },
+    "node1.btc.com:50001": {
+      "ssl": false,
+      "source": "peer_discovery",
+      "status": "online",
+      "last_seen": "2026-11-27T03:05:00.000000",
+      "discovered_at": "2026-11-27T03:00:00.000000",
+      "host": "node1.btc.com",
+      "port": 50001,
+      "server_version": "ElectrumX 1.19.0",
+      "protocol_version": 1.4,
+      "tcp_port": 50001,
+      "ssl_port": 50002,
+      "genesis_hash": "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
+      "pruning": -1,
+      "ip_address": "192.168.1.100",
+      "response_time_ms": 150,
+      "error": null
+    },
+    "node2.btc.com:50002": {
+      "ssl": true,
+      "source": "peer_discovery",
+      "status": "online",
+      "last_seen": "2026-11-27T03:05:00.000000",
+      "discovered_at": "2026-11-27T03:00:00.000000",
+      "host": "node2.btc.com",
+      "port": 50002,
+      "server_version": "Fulcrum 1.10.1",
+      "protocol_version": 1.4,
+      "tcp_port": 50001,
+      "ssl_port": 50002,
+      "genesis_hash": "000000000019d6689c085ae165831e934ff763ae46a2a6c172b3f1b60a8ce26f",
+      "pruning": -1,
+      "ip_address": "192.168.1.101",
+      "response_time_ms": 85,
+      "error": null
+    }
+  }
+}

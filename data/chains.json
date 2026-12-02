@@ -6,7 +6,7 @@
       "symbol": "BTC",
       "icon": "₿",
       "color": "#f7931a",
-      "dataFile": "bitcoin.json"
+      "dataFile": "bitcoin_20261127.json"
     },
     {
       "id": "litecoin",
@@ -33,5 +33,5 @@
       "dataFile": "ethereum.json"
     }
   ],
-  "lastUpdate": "2026-05-12T17:00:00+08:00"
+  "lastUpdate": "2026-11-27T22:46:00+0000"
 }

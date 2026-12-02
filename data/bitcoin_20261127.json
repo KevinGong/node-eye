@@ -43,7 +43,7 @@
       "source": "peer_discovery",
       "discovered_by": "electrum.jochen-hoenicke.de:50002",
       "server_version": null,
-      "status": "offline",
+      "status": "offlin",
       "last_seen": "2026-12-02T03:00:07.715821",
       "discovered_at": "2026-12-02T03:00:07.715823",
       "host": "2600:1900:4000:4cc4:0:17::",

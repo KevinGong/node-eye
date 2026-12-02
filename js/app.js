@@ -282,6 +282,9 @@ class NodeEyeApp {
                 protocol_version: endpoint.protocol_version || '',
                 height: 0,
                 response_time_ms: endpoint.response_time_ms || null,
+                per_hour: endpoint.per_hour || null,  
+    per_day: endpoint.per_day || null,  
+    per_month: endpoint.per_month || null, 
                 error: endpoint.error || null
             });
         }

@@ -139,33 +139,50 @@ class SubscriptionManager {
      * Cloudflare 模式：通过 Worker 代理 GitHub API
      * Token 存储在 Cloudflare 服务器端，安全
      */
-    async submitViaWorker(email, chain) {
-        if (this.WORKER_URL === 'https://YOUR_WORKER_URL.workers.dev') {
-            throw new Error('请先配置 Cloudflare Worker URL！\n\n部署步骤：\n1. 访问 https://dash.cloudflare.com\n2. Workers & Pages → Create Worker\n3. 复制 cloudflare-worker/worker.js 代码\n4. 配置环境变量\n5. 复制 Worker URL 到 js/subscription.js');
-        }
-        
-        console.log('发送订阅到 Worker:', this.WORKER_URL);
-        
-        const response = await fetch(this.WORKER_URL, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                email: email,
-                chain: chain,
-                timestamp: new Date().toISOString()
-            })
-        });
-        
-        if (!response.ok) {
-            const error = await response.json();
-            throw new Error(error.error || '提交失败');
-        }
-        
-        console.log('订阅提交成功');
-        return response;
-    }
+    async submitViaWorker(email, chain) {  
+    // 移除 URL 末尾的斜杠  
+    const workerUrl = this.WORKER_URL.replace(/\/$/, '');  
+      
+    if (workerUrl === 'https://YOUR_WORKER_URL.workers.dev') {  
+        throw new Error('请先配置 Cloudflare Worker URL！');  
+    }  
+      
+    console.log('发送订阅到 Worker:', workerUrl);  
+      
+    const response = await fetch(workerUrl, {  
+        method: 'POST',  
+        headers: {  
+            'Content-Type': 'application/json'  
+        },  
+        body: JSON.stringify({  
+            email: email,  
+            chain: chain,  
+            timestamp: new Date().toISOString()  
+        })  
+    });  
+      
+    // 先读取文本，避免 JSON 解析错误  
+    const text = await response.text();  
+    console.log('Worker 响应状态:', response.status);  
+    console.log('Worker 响应体:', text.substring(0, 500));  
+      
+    // 尝试解析 JSON  
+    let data;  
+    try {  
+        data = JSON.parse(text);  
+    } catch (e) {  
+        console.error('JSON 解析错误:', e);  
+        console.error('原始响应:', text);  
+        throw new Error(`Worker 返回了无效响应：${text.substring(0, 100)}`);  
+    }  
+      
+    if (!response.ok) {  
+        throw new Error(data.error || '提交失败');  
+    }  
+      
+    console.log('订阅提交成功');  
+    return data;  
+}  
 
     /**
      * 本地模式：通过 Python 服务器 API 提交

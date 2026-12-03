@@ -282,6 +282,9 @@ class NodeEyeApp {
                 protocol_version: endpoint.protocol_version || '',
                 height: 0,
                 response_time_ms: endpoint.response_time_ms || null,
+                per_hour: endpoint.per_hour || null,  
+    per_day: endpoint.per_day || null,  
+    per_month: endpoint.per_month || null, 
                 error: endpoint.error || null
             });
         }
@@ -293,31 +296,44 @@ class NodeEyeApp {
     /**
      * Apply filters and sort
      */
-    applyFiltersAndSort() {
-        if (!this.filteredNodes) return;
+    /**  
+ * Apply filters and sort  
+ */  
+applyFiltersAndSort() {  
+    if (!this.filteredNodes) return;  
+  
+    let nodes = [...this.filteredNodes];  
+  
+    // 搜索筛选  
+    const searchTerm = this.searchInput.value.toLowerCase().trim();  
+    if (searchTerm) {  
+        nodes = nodes.filter(node =>   
+            node.host && node.host.toLowerCase().includes(searchTerm)  
+        );  
+    }  
+  
+    // 状态筛选 - 修复：同时匹配 open 和 online  
+    const statusFilter = this.statusFilter.value;  
+    if (statusFilter !== 'all') {  
+        nodes = nodes.filter(node => {  
+            const nodeStatus = node.status;  
+            // 同时支持 'open' 和 'online'  
+            if (statusFilter === 'online' || statusFilter === 'open') {  
+                return nodeStatus === 'online' || nodeStatus === 'open';  
+            } else if (statusFilter === 'offline') {  
+                return nodeStatus === 'offline';  
+            }  
+            return true;  
+        });  
+    }  
+  
+    // 排序  
+    const sortValue = this.sortSelect.value;  
+    this.sortNodes(nodes, sortValue);  
+  
+    this.renderer.renderNodes(nodes);  
+}  
 
-        let nodes = [...this.filteredNodes];
-
-        // Apply search filter
-        const searchTerm = this.searchInput.value.toLowerCase().trim();
-        if (searchTerm) {
-            nodes = nodes.filter(node => 
-                node.host && node.host.toLowerCase().includes(searchTerm)
-            );
-        }
-
-        // Apply status filter
-        const statusFilter = this.statusFilter.value;
-        if (statusFilter !== 'all') {
-            nodes = nodes.filter(node => node.status === statusFilter);
-        }
-
-        // Apply sort
-        const sortValue = this.sortSelect.value;
-        this.sortNodes(nodes, sortValue);
-
-        this.renderer.renderNodes(nodes);
-    }
 
     /**
      * Sort nodes

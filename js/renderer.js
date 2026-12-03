@@ -83,10 +83,9 @@ class TableRenderer {
                 <td class="col-status">${this.renderStatus(statusClass, statusText)}</td>
                 <td class="col-lastseen">${this.formatLastSeen(node.last_seen)}</td>
                 <td class="col-response">${node.response_time_ms ? Math.round(node.response_time_ms) + ' ms' : '-'}</td>
-                <td class="col-uptime">-</td>
-                <td class="col-uptime">-</td>
-                <td class="col-uptime">-</td>
-            </tr>
+<td class="col-uptime">${this.renderUptimeCell(node.per_hour)}</td> 
+<td class="col-uptime">${this.renderUptimeCell(node.per_day)}</td>
+<td class="col-uptime">${this.renderUptimeCell(node.per_month)}</td> </tr>
         `;
     }
 

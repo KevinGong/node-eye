@@ -1,6 +1,24 @@
 # 更新数据
+```
+数据配置文件 `data/chains.json`，可配置链的类型及链的数据文件。
+```
+## 添加新链
 
-##  如何添加新数据文件
+编辑 `data/chains.json`，在 `chains` 数组中添加：
+
+```json
+{
+  "id": "solana",
+  "name": "Solana",
+  "symbol": "SOL",
+  "icon": "◎",
+  "color": "#00ffa3",
+  "dataFile": "solana_20261202.json"  ← data目录下的数据文件名称
+}
+```
+
+创建对应数据文件 `data/solana_20261202.json`。
+##  更新数据文件
 
 ### 步骤 1：生成新数据文件
 ```bash

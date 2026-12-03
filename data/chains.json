@@ -6,7 +6,7 @@
       "symbol": "BTC",
       "icon": "₿",
       "color": "#f7931a",
-      "dataFile": "bitcoin_20261127.json"
+      "dataFile": "electrum_discovery_mainnet_20261203_030603.json"
     },
     {
       "id": "litecoin",
